@@ -20,6 +20,8 @@ The builds incorporate the following open-source libraries:
 The builds for GNU/Linux and macOS use LLVM/Clang.
 LLVM/Clang incorporates portions of its standard headers and runtime libraries
 in the resulting MuJoCo binary.
+The GNU/Linux archives also contain parts of the GNU C++ standard library
+(libstdc++), under GPLv3 with the GCC Runtime Library Exception.
 The builds for Windows use Microsoft Visual C++ (MSVC).
 
 Third-party copyright and license information is included below. The text comes

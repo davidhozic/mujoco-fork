@@ -58,6 +58,9 @@ set(MUJOCO_SIMULATE_COMPILE_OPTIONS)
 set(MUJOCO_SIMULATE_LINK_OPTIONS)
 
 if(SIMULATE_STANDALONE)
+  # Same default as the main MuJoCo build. Set it to OFF for a static MuJoCo.
+  option(BUILD_SHARED_LIBS "MuJoCo is a shared library." ON)
+
   set(CMAKE_C_STANDARD 11)
   set(CMAKE_C_STANDARD_REQUIRED ON)
   set(CMAKE_C_EXTENSIONS OFF)
@@ -216,14 +219,12 @@ set_target_properties(libmujoco_simulate PROPERTIES OUTPUT_NAME simulate)
 add_library(mujoco::libmujoco_simulate ALIAS libmujoco_simulate)
 set_target_properties(libmujoco_simulate PROPERTIES PUBLIC_HEADER "simulate_c.h;simulate.h;platform_ui_adapter.h;glfw_adapter.h;glfw_dispatch.h;glfw_corevideo.h;array_safety.h")
 
-# Mark MuJoCo as a static dependency when shared libs are off
 if(NOT BUILD_SHARED_LIBS)
-  target_compile_definitions(libmujoco_simulate PRIVATE MJ_STATIC)
   if(NOT MUJOCO_SIMULATE_USE_SYSTEM_GLFW)
-    # Embed GLFW into libsimulate 
+    # Embed GLFW into libsimulate.
     target_sources(libmujoco_simulate PRIVATE $<TARGET_OBJECTS:glfw>)
 
-    # Put the glfw library out of target directory
+    # Keep the GLFW archive out of the output directory.
     set_target_properties(
       glfw
       PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/_deps/lib"

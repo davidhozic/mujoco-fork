@@ -22,9 +22,9 @@ extern "C" void mujoco_cSimulate_RenderInit(mujoco_Simulate* sim_c) {
 }
 
 extern "C" void mujoco_cSimulate_Load(
-    mujoco_Simulate* sim_c, 
-    mjModel* m, 
-    mjData* d, 
+    mujoco_Simulate* sim_c,
+    mjModel* m,
+    mjData* d,
     const char* displayed_filename
 ) {
     auto sim = reinterpret_cast<mujoco::Simulate*>(sim_c);
@@ -34,6 +34,8 @@ extern "C" void mujoco_cSimulate_Load(
 extern "C" int mujoco_cSimulate_RenderStep(mujoco_Simulate* sim_c) {
     auto sim = reinterpret_cast<mujoco::Simulate*>(sim_c);
     if (sim->exitrequest.load() || sim->platform_ui->ShouldCloseWindow()) {
+        // No later frame serves a pending Load(), so release it.
+        mujoco_cSimulate_ExitRequest(sim_c);
         return 0;
     }
     sim->RenderFrame();
@@ -47,7 +49,11 @@ extern "C" void mujoco_cSimulate_Sync(mujoco_Simulate* sim_c, int state_only) {
 
 extern "C" void mujoco_cSimulate_ExitRequest(mujoco_Simulate* sim_c) {
     auto sim = reinterpret_cast<mujoco::Simulate*>(sim_c);
-    sim->exitrequest.store(1);
+    {
+        // Without the lock, Load() can miss the notification between its check and its wait.
+        const mujoco::MutexLock lock(sim->mtx);
+        sim->exitrequest.store(1);
+    }
     sim->cond_loadrequest.notify_all();
 }
 

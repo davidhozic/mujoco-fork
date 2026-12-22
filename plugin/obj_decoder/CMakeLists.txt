@@ -17,4 +17,4 @@ target_sources(mujoco PRIVATE
   obj_decoder.cc
 )
 
-target_link_libraries(mujoco PRIVATE tinyobjloader)
+target_link_libraries(mujoco PRIVATE $<BUILD_INTERFACE:tinyobjloader>)

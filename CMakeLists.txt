@@ -219,16 +219,19 @@ target_link_options(
 
 target_link_libraries(
   mujoco
-  PRIVATE ccd
-          lodepng
-          qhullstatic_r
-          tinyobjloader
-          tinyxml2
+  # The installed package must not name these, because no install target provides them.
+  PRIVATE $<BUILD_INTERFACE:ccd>
+          $<BUILD_INTERFACE:lodepng>
+          $<BUILD_INTERFACE:qhullstatic_r>
+          $<BUILD_INTERFACE:tinyobjloader>
+          $<BUILD_INTERFACE:tinyxml2>
 )
 
 if(NOT EMSCRIPTEN)
   target_link_libraries(mujoco PRIVATE Threads::Threads)
-  if(APPLE)
+  # Miri builds export new/delete operators and its setup function, so that libstdc++ uses the
+  # same new/delete pair. Do not hide any names there.
+  if(APPLE AND NOT MUJOCO_MIRI_SUPPORT)
     target_link_options(
       mujoco PRIVATE "-Wl,-unexported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/mujoco.unexported_symbols"
     )
@@ -237,7 +240,7 @@ if(NOT EMSCRIPTEN)
       APPEND
       PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mujoco.unexported_symbols"
     )
-  elseif(UNIX)
+  elseif(UNIX AND NOT MUJOCO_MIRI_SUPPORT)
     target_link_options(
       mujoco PRIVATE "-Wl,--version-script,${CMAKE_CURRENT_SOURCE_DIR}/mujoco.lds"
     )
@@ -265,7 +268,7 @@ if(NOT EMSCRIPTEN)
   endif()
 endif()
 
-# Put other libraries into the same archive as MuJoCO, when linking statically.
+# Put the vendored libraries into the MuJoCo archive when linking statically.
 if(NOT BUILD_SHARED_LIBS AND NOT EMSCRIPTEN)
   target_sources(
     mujoco
@@ -274,7 +277,7 @@ if(NOT BUILD_SHARED_LIBS AND NOT EMSCRIPTEN)
             $<TARGET_OBJECTS:qhullstatic_r>
             $<TARGET_OBJECTS:tinyxml2>
   )
-  # Keep the archives of these libraries out of the output directory
+  # Keep the archives of these libraries out of the output directory.
   set_target_properties(
     ccd miniz qhullstatic_r tinyobjloader tinyxml2
     PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/_deps/lib"
@@ -374,9 +377,6 @@ endif()
 
 if(NOT EMSCRIPTEN AND NOT (APPLE AND MUJOCO_BUILD_MACOS_FRAMEWORKS))
   set(MUJOCO_TARGETS mujoco)
-  if(NOT BUILD_SHARED_LIBS)
-    list(APPEND MUJOCO_TARGETS lodepng miniz)
-  endif()
 
   # Install the libraries.
   install(

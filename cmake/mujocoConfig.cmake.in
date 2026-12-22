@@ -14,6 +14,12 @@
 
 @PACKAGE_INIT@
 
+# A static MuJoCo build passes its thread library on to the consumer.
+if(NOT "@BUILD_SHARED_LIBS@")
+  include(CMakeFindDependencyMacro)
+  find_dependency(Threads)
+endif()
+
 if(NOT TARGET mujoco::mujoco AND NOT @PROJECT_NAME@_BINARY_DIR)
   include("${CMAKE_CURRENT_LIST_DIR}/mujocoTargets.cmake")
 endif()

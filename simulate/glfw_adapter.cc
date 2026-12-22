@@ -28,6 +28,7 @@
 
 namespace mujoco {
 namespace {
+// Terminate GLFW with the last viewer.
 static int glfw_initialization_count = 0;
 
 int MaybeGlfwInit() {

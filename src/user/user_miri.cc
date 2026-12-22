@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdint>
+#include <mutex>
 #include <new>
 
 #include <mujoco/mjexport.h>
@@ -43,6 +44,7 @@ extern "C" {
   static size_t miri_chunk_size[MIRI_MAX_CHUNKS];
   static unsigned char* miri_chunk_block[MIRI_MAX_CHUNKS];  // handed-out block, 0 while free
   static size_t miri_chunk_count = 0;
+  static std::mutex miri_chunk_mutex;  // the model compiler allocates from several threads
 
   // Index of the first chunk that holds size bytes. The caller registers the chunks in ascending
   // size order, so this is a binary search over miri_chunk_size.
@@ -62,14 +64,15 @@ extern "C" {
   static void* miri_chunk_malloc(size_t size) {
       // mju_malloc pads to 64 on its default path, so keep the same slack and the same alignment.
       size_t padded = size ? ((size + 63) / 64) * 64 : 64;
+      const std::lock_guard<std::mutex> lock(miri_chunk_mutex);
       // Take the first free chunk at or above the requested size. A class that runs out therefore
       // spills into the next one up, and only an empty pool fails.
       for (size_t i = miri_lower_bound(padded); i < miri_chunk_count; i++) {
           if (miri_chunk_block[i]) {
               continue;
           }
-          // Place the block against the end of the chunk. A one-byte overrun then leaves the
-          // chunk, which is the boundary Miri checks.
+          // Place the block against the end of the chunk, the boundary that Miri checks. An overrun
+          // past the padded size then leaves the chunk. One inside the padding stays unseen.
           unsigned char* ptr = miri_chunk_base[i] + miri_chunk_size[i] - padded;
           miri_chunk_block[i] = ptr;
           return ptr;
@@ -80,6 +83,7 @@ extern "C" {
   }
 
   static void miri_chunk_free(void* ptr) {
+      const std::lock_guard<std::mutex> lock(miri_chunk_mutex);
       for (size_t i = 0; i < miri_chunk_count; i++) {
           if (miri_chunk_block[i] == ptr) {
               miri_chunk_block[i] = 0;
