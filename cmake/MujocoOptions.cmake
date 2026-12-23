@@ -153,6 +153,13 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang
     set(EXTRA_COMPILE_OPTIONS ${EXTRA_COMPILE_OPTIONS} -Wimplicit-fallthrough=5
                               -Wno-maybe-uninitialized
     )
+  else()
+    # The generated glad.c sets globals that it never reads. Older Clang versions reject this flag.
+    include(CheckCCompilerFlag)
+    check_c_compiler_flag(-Wunused-but-set-global MUJOCO_HAS_UNUSED_BUT_SET_GLOBAL)
+    if(MUJOCO_HAS_UNUSED_BUT_SET_GLOBAL)
+      set(EXTRA_COMPILE_OPTIONS ${EXTRA_COMPILE_OPTIONS} -Wno-unused-but-set-global)
+    endif()
   endif()
 endif()
 
