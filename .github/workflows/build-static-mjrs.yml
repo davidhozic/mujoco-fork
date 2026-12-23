@@ -61,7 +61,7 @@ jobs:
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install llvm@$LLVM_MAJOR cmake ninja
+          brew install llvm@$LLVM_MAJOR
           echo "$(brew --prefix llvm@$LLVM_MAJOR)/bin" >> "$GITHUB_PATH"
 
       - name: Check tool versions
